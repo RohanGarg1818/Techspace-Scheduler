@@ -35,34 +35,34 @@ export const PERMISSIONS = {
   "teams.delete": { roles: [FACULTY] },
   "teams.manageMembers": { roles: [FACULTY] },
 
-  // meetings
+  // meetings - OB, Faculty, Executives, Team Leads can create
   "meetings.list": { roles: ALL },
   "meetings.view": { roles: ALL },
   "meetings.checkClash": { roles: ALL },
-  "meetings.create": { roles: [OB, FACULTY, TEAM_LEAD] },
+  "meetings.create": { roles: [OB, FACULTY, UserRolesEnum.EXECUTIVE, TEAM_LEAD] },
   "meetings.update": {
-    roles: [OB, FACULTY, TEAM_LEAD],
+    roles: [OB, FACULTY, UserRolesEnum.EXECUTIVE, TEAM_LEAD],
     ownerOr: [FACULTY],
     denyMessage: "Only the creator or faculty can edit this meeting",
   },
   "meetings.cancel": {
-    roles: [OB, FACULTY, TEAM_LEAD],
+    roles: [OB, FACULTY, UserRolesEnum.EXECUTIVE, TEAM_LEAD],
     ownerOr: [FACULTY],
     denyMessage: "Only the creator or faculty can cancel this meeting",
   },
   "meetings.delete": { roles: [OB, FACULTY] },
 
-  // tentative meetings 
+  // tentative meetings - OB, Faculty, Executives, Team Leads can create
   "tentativeMeetings.list": { roles: ALL },
   "tentativeMeetings.view": { roles: ALL },
-  "tentativeMeetings.create": { roles: [OB, FACULTY, TEAM_LEAD] },
+  "tentativeMeetings.create": { roles: [OB, FACULTY, UserRolesEnum.EXECUTIVE, TEAM_LEAD] },
   "tentativeMeetings.update": {
-    roles: [OB, FACULTY, TEAM_LEAD],
+    roles: [OB, FACULTY, UserRolesEnum.EXECUTIVE, TEAM_LEAD],
     ownerOr: [FACULTY],
     denyMessage: "Only the creator or faculty can edit this tentative meeting",
   },
   "tentativeMeetings.cancel": {
-    roles: [OB, FACULTY, TEAM_LEAD],
+    roles: [OB, FACULTY, UserRolesEnum.EXECUTIVE, TEAM_LEAD],
     ownerOr: [FACULTY],
     denyMessage:
       "Only the creator or faculty can cancel this tentative meeting",
@@ -104,6 +104,7 @@ export const DEFAULT_TEAM_SCOPE = { anyTeam: false, allowNoTeam: false };
 const standardRules = () => ({
   [OB]: { anyTeam: true, allowNoTeam: true },
   [FACULTY]: { anyTeam: true, allowNoTeam: true },
+  [UserRolesEnum.EXECUTIVE]: { anyTeam: true, allowNoTeam: true },
   [TEAM_LEAD]: { anyTeam: false, allowNoTeam: false },
 });
 

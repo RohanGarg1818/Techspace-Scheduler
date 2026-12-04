@@ -1,4 +1,5 @@
 import { body, query } from "express-validator";
+import { AvailableMeetingAudiences } from "../utils/constants.js";
 
 export const createTentativeMeetingValidator = () => {
   return [
@@ -30,6 +31,14 @@ export const createTentativeMeetingValidator = () => {
       .trim()
       .matches(/^([01]\d|2[0-3]):[0-5]\d$/)
       .withMessage("End time must be in HH:mm 24-hour format"),
+    body("audience")
+      .trim()
+      .notEmpty()
+      .withMessage("Audience is required")
+      .isIn(AvailableMeetingAudiences)
+      .withMessage(
+        `Audience must be one of: ${AvailableMeetingAudiences.join(", ")}`,
+      ),
     body("teamId").optional({ nullable: true }).trim(),
     body("note").optional({ nullable: true }).trim(),
     body("location").optional({ nullable: true }).trim(),
@@ -70,6 +79,13 @@ export const updateTentativeMeetingValidator = () => {
       .trim()
       .matches(/^([01]\d|2[0-3]):[0-5]\d$/)
       .withMessage("End time must be in HH:mm 24-hour format"),
+    body("audience")
+      .optional()
+      .trim()
+      .isIn(AvailableMeetingAudiences)
+      .withMessage(
+        `Audience must be one of: ${AvailableMeetingAudiences.join(", ")}`,
+      ),
     body("teamId").optional({ nullable: true }).trim(),
     body("note").optional({ nullable: true }).trim(),
     body("location").optional({ nullable: true }).trim(),
@@ -93,6 +109,12 @@ export const getTentativeMeetingsQueryValidator = () => {
       .trim()
       .matches(/^\d{4}-\d{2}-\d{2}$/)
       .withMessage("'to' must be in YYYY-MM-DD format"),
+    query("audience")
+      .optional()
+      .isIn(AvailableMeetingAudiences)
+      .withMessage(
+        `Audience must be one of: ${AvailableMeetingAudiences.join(", ")}`,
+      ),
     query("teamId").optional().trim(),
     query("status")
       .optional()

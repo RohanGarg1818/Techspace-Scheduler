@@ -45,6 +45,7 @@ export const getAllTentativeMeetings = async () => {
     endDate: row.end_date,
     startTime: row.start_time,
     endTime: row.end_time,
+    audience: row.audience,
     note: row.note,
     location: row.location,
     link: row.link,
@@ -105,6 +106,7 @@ export const getTentativeMeetingById = async (id) => {
     endDate: row.end_date,
     startTime: row.start_time,
     endTime: row.end_time,
+    audience: row.audience,
     note: row.note,
     location: row.location,
     link: row.link,
@@ -126,9 +128,9 @@ export const createTentativeMeeting = async (tentativeMeeting) => {
     INSERT INTO tentative_meetings (
       id, type, color, team_id, topic, 
       start_date, end_date, start_time, end_time,
-      note, location, link, created_by, status
+      audience, note, location, link, created_by, status
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
     RETURNING *
   `,
     [
@@ -141,6 +143,7 @@ export const createTentativeMeeting = async (tentativeMeeting) => {
       tentativeMeeting.endDate,
       tentativeMeeting.startTime ?? null,
       tentativeMeeting.endTime ?? null,
+      tentativeMeeting.audience || "members",
       tentativeMeeting.note ?? null,
       tentativeMeeting.location ?? null,
       tentativeMeeting.link ?? null,
@@ -182,6 +185,10 @@ export const updateTentativeMeeting = async (id, updates) => {
   if (updates.endTime !== undefined) {
     fields.push(`end_time = $${paramCounter++}`);
     values.push(updates.endTime);
+  }
+  if (updates.audience !== undefined) {
+    fields.push(`audience = $${paramCounter++}`);
+    values.push(updates.audience);
   }
   if (updates.note !== undefined) {
     fields.push(`note = $${paramCounter++}`);
