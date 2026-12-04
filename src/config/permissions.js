@@ -1,6 +1,6 @@
 import { UserRolesEnum } from "../utils/constants.js";
 
-const { OB, FACULTY, TEAM_LEAD } = UserRolesEnum;
+const { OB, FACULTY, TEAM_LEAD, EXECUTIVE } = UserRolesEnum;
 const ALL = Object.values(UserRolesEnum); // every logged-in role
 
 /**
@@ -50,7 +50,7 @@ export const PERMISSIONS = {
     ownerOr: [FACULTY,EXECUTIVE],
     denyMessage: "Only the creator or faculty can cancel this meeting",
   },
-  "meetings.delete": { roles: [OB, FACULTY,EXECUTIVE },
+  "meetings.delete": { roles: [OB, FACULTY,EXECUTIVE] },
 
   // tentative meetings 
   "tentativeMeetings.list": { roles: ALL },
