@@ -50,7 +50,7 @@ export const PERMISSIONS = {
     ownerOr: [FACULTY],
     denyMessage: "Only the creator or faculty can cancel this meeting",
   },
-  "meetings.delete": { roles: [OB, FACULTY] },
+  "meetings.delete": { roles: [OB, FACULTY,EXECUTIVE },
 
   // tentative meetings - OB, Faculty, Executives, Team Leads can create
   "tentativeMeetings.list": { roles: ALL },
@@ -67,20 +67,20 @@ export const PERMISSIONS = {
     denyMessage:
       "Only the creator or faculty can cancel this tentative meeting",
   },
-  "tentativeMeetings.delete": { roles: [OB, FACULTY] },
+  "tentativeMeetings.delete": { roles: [OB, FACULTY,EXECUTIVE] },
 
   // announcements
   "announcements.list": { roles: ALL },
   "announcements.view": { roles: ALL },
-  "announcements.create": { roles: [OB, FACULTY, TEAM_LEAD] },
+  "announcements.create": { roles: [OB, FACULTY, TEAM_LEAD,EXECUTIVE] },
   "announcements.update": {
     roles: [OB, FACULTY, TEAM_LEAD],
-    ownerOr: [FACULTY],
+    ownerOr: [FACULTY,EXECUTIVE],
     denyMessage: "Only the creator or faculty can edit this announcement",
   },
   "announcements.delete": {
     roles: [OB, FACULTY, TEAM_LEAD],
-    ownerOr: [FACULTY],
+    ownerOr: [FACULTY,EXECUTIVE],
     denyMessage: "Only the creator or faculty can delete this announcement",
   },
 
