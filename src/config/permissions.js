@@ -39,18 +39,18 @@ export const PERMISSIONS = {
   "meetings.list": { roles: ALL },
   "meetings.view": { roles: ALL },
   "meetings.checkClash": { roles: ALL },
-  "meetings.create": { roles: [OB, FACULTY, TEAM_LEAD] },
+  "meetings.create": { roles: [OB, FACULTY, TEAM_LEAD,EXECUTIVE] },
   "meetings.update": {
     roles: [OB, FACULTY, TEAM_LEAD],
-    ownerOr: [FACULTY],
+    ownerOr: [FACULTY,EXECUTIVE],
     denyMessage: "Only the creator or faculty can edit this meeting",
   },
   "meetings.cancel": {
     roles: [OB, FACULTY, TEAM_LEAD],
-    ownerOr: [FACULTY],
+    ownerOr: [FACULTY,EXECUTIVE],
     denyMessage: "Only the creator or faculty can cancel this meeting",
   },
-  "meetings.delete": { roles: [OB, FACULTY] },
+  "meetings.delete": { roles: [OB, FACULTY,EXECUTIVE },
 
   // tentative meetings 
   "tentativeMeetings.list": { roles: ALL },
