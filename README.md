@@ -136,17 +136,19 @@ Every route except `POST /auth/login` requires a valid JWT token in the `Authori
 
 **Global permission matrix**
 
-| Action                       | ob     | faculty | executive | team_lead        | member      |
-| ---------------------------- | ------ | ------- | --------- | ---------------- | ----------- |
-| View everything              | ✅     | ✅      | ✅        | ⚠️ Filtered      | ⚠️ Filtered |
-| Create / edit / delete users | ❌     | ✅      | ❌        | ❌               | ❌          |
-| Manage teams                 | ❌     | ✅      | ❌        | ❌               | ❌          |
-| Create meeting               | ✅     | ✅      | ✅        | ✅ own team only | ❌          |
-| Edit / cancel meeting        | ✅ own | ✅ all  | ✅ own    | ✅ own creations | ❌          |
-| Delete meeting permanently   | ✅     | ✅      | ❌        | ❌               | ❌          |
-| Create announcement          | ✅     | ✅      | ❌        | ✅ own team only | ❌          |
-| Edit / delete announcement   | ✅ own | ✅ all  | ❌        | ✅ own creations | ❌          |
-| Change own password          | ✅     | ✅      | ✅        | ✅               | ✅          |
+| Action                     | ob     | faculty | executive | team_lead         | member      |
+| -------------------------- | ------ | ------- | --------- | ----------------- | ----------- |
+| View everything            | ✅     | ✅      | ✅        | ⚠️ Filtered       | ⚠️ Filtered |
+| Create users               | ❌     | ✅ any  | ❌        | ✅ members only   | ❌          |
+| Edit / delete users        | ❌     | ✅      | ❌        | ❌                | ❌          |
+| Manage teams               | ❌     | ✅      | ❌        | ❌                | ❌          |
+| Manage team members        | ✅ all | ✅ all  | ❌        | ✅ own teams only | ❌          |
+| Create meeting             | ✅     | ✅      | ✅        | ✅ own team only  | ❌          |
+| Edit / cancel meeting      | ✅ own | ✅ all  | ✅ own    | ✅ own creations  | ❌          |
+| Delete meeting permanently | ✅     | ✅      | ❌        | ❌                | ❌          |
+| Create announcement        | ✅     | ✅      | ❌        | ✅ own team only  | ❌          |
+| Edit / delete announcement | ✅ own | ✅ all  | ❌        | ✅ own creations  | ❌          |
+| Change own password        | ✅     | ✅      | ✅        | ✅                | ✅          |
 
 **Note**: Team Leads and Members see filtered meeting lists based on audience visibility (see [Meeting Audience System](#meeting-audience-system) below).
 
@@ -543,7 +545,9 @@ Soft-deleted users never appear.
 
 ### `POST /api/v1/users`
 
-**Auth** — `faculty` only.
+**Auth** — `faculty` or `team_lead`.
+
+**Team Lead Restriction:** Team Leads can only create users with `role: "member"`. Faculty can create users with any role.
 
 **Body**
 
@@ -570,7 +574,7 @@ Soft-deleted users never appear.
 | Status | Code               | Reason                                                                         |
 | ------ | ------------------ | ------------------------------------------------------------------------------ |
 | 400    | `VALIDATION_ERROR` | Missing field, bad email, short password, bad role, or cross-field rule broken |
-| 403    | `FORBIDDEN`        | Caller is not faculty                                                          |
+| 403    | `FORBIDDEN`        | Caller is not authorized, or Team Lead trying to create non-member user        |
 | 404    | `NOT_FOUND`        | A `teamId` in `teams` does not exist                                           |
 | 409    | `CONFLICT`         | Email already in use                                                           |
 
@@ -774,6 +778,12 @@ Add a user to a team, or update their position if already a member.
 
 **Auth** — `faculty`, `ob`, or the `team_lead` who leads/co-leads this team.
 
+**Team Lead Restrictions:**
+
+- Cannot modify their own position
+- Cannot assign or modify `lead` or `colead` positions (only Faculty can)
+- Can only assign/update `member` positions
+
 **Path params**
 
 | Param    | Notes     |
@@ -796,7 +806,7 @@ Add a user to a team, or update their position if already a member.
 | Status | Code               | Reason                                                                 |
 | ------ | ------------------ | ---------------------------------------------------------------------- |
 | 400    | `VALIDATION_ERROR` | Invalid `position`, or assigning lead/colead to a non-`team_lead` user |
-| 403    | `FORBIDDEN`        | Caller is not authorized to manage this team                           |
+| 403    | `FORBIDDEN`        | Caller is not authorized, or Team Lead trying restricted action        |
 | 404    | `NOT_FOUND`        | Team or user not found                                                 |
 
 ---
@@ -806,6 +816,11 @@ Add a user to a team, or update their position if already a member.
 Remove a user from a team.
 
 **Auth** — `faculty`, `ob`, or the `team_lead` who leads/co-leads this team.
+
+**Team Lead Restrictions:**
+
+- Cannot remove themselves
+- Cannot remove users with `lead` or `colead` positions (only Faculty can)
 
 **Path params**
 
@@ -821,7 +836,7 @@ Remove a user from a team.
 | Status | Code               | Reason                                                                |
 | ------ | ------------------ | --------------------------------------------------------------------- |
 | 400    | `VALIDATION_ERROR` | Removing this user would leave a `team_lead` with no lead/colead team |
-| 403    | `FORBIDDEN`        | Caller is not authorized to manage this team                          |
+| 403    | `FORBIDDEN`        | Caller is not authorized, or Team Lead trying restricted action       |
 | 404    | `NOT_FOUND`        | Team not found, user not found, or user is not a member of this team  |
 
 ---

@@ -20,10 +20,10 @@ const ALL = Object.values(UserRolesEnum); // every logged-in role
  *   lock the dashboard to faculty:  "dashboard.view":  { roles: [FACULTY] }
  */
 export const PERMISSIONS = {
-  // users: faculty only
+  // users
   "users.list": { roles: ALL },
   "users.view": { roles: ALL },
-  "users.create": { roles: [FACULTY] },
+  "users.create": { roles: [FACULTY, TEAM_LEAD] },
   "users.update": { roles: [FACULTY] },
   "users.delete": { roles: [FACULTY] },
 

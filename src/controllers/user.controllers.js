@@ -88,10 +88,22 @@ export const getUserById = asyncHandler(async (req, res) => {
 });
 
 /**
- * POST /api/v1/users (OB only)
+ * POST /api/v1/users (Faculty or Team Lead)
+ * Team Leads can only create users with role "member"
  */
 export const createUser = asyncHandler(async (req, res) => {
   const { name, email, password, role, obTitle, teams = [] } = req.body;
+
+  if (
+    req.user.role === UserRolesEnum.TEAM_LEAD &&
+    role !== UserRolesEnum.MEMBER
+  ) {
+    throw new ApiError(
+      403,
+      ErrorCodeEnum.FORBIDDEN,
+      "Team Leads can only create users with role 'member'",
+    );
+  }
 
   // Cross-field rules validation
   await validateUserCrossFieldRules(role, obTitle, teams);
