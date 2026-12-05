@@ -223,6 +223,22 @@ export const addOrUpdateTeamMember = asyncHandler(async (req, res) => {
     throw new ApiError(404, ErrorCodeEnum.NOT_FOUND, "User not found");
   }
 
+  if (req.user.role === UserRolesEnum.TEAM_LEAD && req.user.id === userId) {
+    throw new ApiError(
+      403,
+      ErrorCodeEnum.FORBIDDEN,
+      "Team Leads cannot modify their own team position",
+    );
+  }
+
+  if (req.user.role === UserRolesEnum.TEAM_LEAD && isLeadPosition(position)) {
+    throw new ApiError(
+      403,
+      ErrorCodeEnum.FORBIDDEN,
+      "Only Faculty can assign or modify lead/colead positions",
+    );
+  }
+
   // Rule: A team position of lead or colead is only allowed if role = "team_lead"
   if (isLeadPosition(position) && user.role !== UserRolesEnum.TEAM_LEAD) {
     throw new ApiError(
@@ -280,6 +296,25 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
       404,
       ErrorCodeEnum.NOT_FOUND,
       "User is not a member of this team",
+    );
+  }
+
+  if (req.user.role === UserRolesEnum.TEAM_LEAD && req.user.id === userId) {
+    throw new ApiError(
+      403,
+      ErrorCodeEnum.FORBIDDEN,
+      "Team Leads cannot remove themselves from the team",
+    );
+  }
+  const targetUserPosition = user.teams.find((t) => t.teamId === id)?.position;
+  if (
+    req.user.role === UserRolesEnum.TEAM_LEAD &&
+    isLeadPosition(targetUserPosition)
+  ) {
+    throw new ApiError(
+      403,
+      ErrorCodeEnum.FORBIDDEN,
+      "Only Faculty can remove lead/colead members from teams",
     );
   }
 
