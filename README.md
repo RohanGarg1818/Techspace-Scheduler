@@ -593,7 +593,8 @@ Soft-deleted users never appear.
 | `obTitle`  | string / null | Only valid for `role = "ob"`                                                 |
 | `teams`    | array         | Fully **replaces** the user's team list. Send `[]` to remove from all teams. |
 
-**Important behaviours:**
+_*Important behaviours:*
+// Other roles cannot manage teams_
 
 - Cross-field rules are validated against the **final merged state** (existing values combined with your changes).
 - Changing `role` away from `ob` automatically clears `obTitle` to `null`.
@@ -771,7 +772,7 @@ No pagination. `leads` and `memberCount` are computed live from the current user
 
 Add a user to a team, or update their position if already a member.
 
-**Auth** — `faculty` only.
+**Auth** — `faculty`, `ob`, or the `team_lead` who leads/co-leads this team.
 
 **Path params**
 
@@ -795,7 +796,7 @@ Add a user to a team, or update their position if already a member.
 | Status | Code               | Reason                                                                 |
 | ------ | ------------------ | ---------------------------------------------------------------------- |
 | 400    | `VALIDATION_ERROR` | Invalid `position`, or assigning lead/colead to a non-`team_lead` user |
-| 403    | `FORBIDDEN`        | Caller is not faculty                                                  |
+| 403    | `FORBIDDEN`        | Caller is not authorized to manage this team                           |
 | 404    | `NOT_FOUND`        | Team or user not found                                                 |
 
 ---
@@ -804,7 +805,7 @@ Add a user to a team, or update their position if already a member.
 
 Remove a user from a team.
 
-**Auth** — `faculty` only.
+**Auth** — `faculty`, `ob`, or the `team_lead` who leads/co-leads this team.
 
 **Path params**
 
@@ -820,7 +821,7 @@ Remove a user from a team.
 | Status | Code               | Reason                                                                |
 | ------ | ------------------ | --------------------------------------------------------------------- |
 | 400    | `VALIDATION_ERROR` | Removing this user would leave a `team_lead` with no lead/colead team |
-| 403    | `FORBIDDEN`        | Caller is not faculty                                                 |
+| 403    | `FORBIDDEN`        | Caller is not authorized to manage this team                          |
 | 404    | `NOT_FOUND`        | Team not found, user not found, or user is not a member of this team  |
 
 ---

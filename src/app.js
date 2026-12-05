@@ -20,7 +20,7 @@ app.use(express.static("public"));
 // cors configuration
 app.use(
   cors({
-    origin: true, 
+    origin: true,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],

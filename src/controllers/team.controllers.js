@@ -5,6 +5,7 @@ import { ApiResponse } from "../utils/apiResponse.js";
 import { ErrorCodeEnum, UserRolesEnum } from "../utils/constants.js";
 import { formatTeamResponse } from "../utils/teamUtils.js";
 import { isLeadPosition, hasLeadOrColeadPosition } from "../utils/userUtils.js";
+import { assertCanManageTeam } from "../utils/access.js";
 import db from "../db/index.js";
 
 /**
@@ -204,8 +205,7 @@ export const deleteTeam = asyncHandler(async (req, res) => {
 });
 
 /**
- * PUT /api/v1/teams/:id/members/:userId (OB only)
- * Add a person to a team or update their position
+ * PUT /api/v1/teams/:id/members/:userId  
  */
 export const addOrUpdateTeamMember = asyncHandler(async (req, res) => {
   const { id, userId } = req.params;
@@ -215,6 +215,8 @@ export const addOrUpdateTeamMember = asyncHandler(async (req, res) => {
   if (!team) {
     throw new ApiError(404, ErrorCodeEnum.NOT_FOUND, "Team not found");
   }
+
+  assertCanManageTeam(req.user, team.id);
 
   const user = await db.getUserById(userId);
   if (!user) {
@@ -252,7 +254,7 @@ export const addOrUpdateTeamMember = asyncHandler(async (req, res) => {
 });
 
 /**
- * DELETE /api/v1/teams/:id/members/:userId (OB only)
+ * DELETE /api/v1/teams/:id/members/:userId (OB, Faculty, or Team Lead of this team)
  * Remove a person from a team
  */
 export const removeTeamMember = asyncHandler(async (req, res) => {
@@ -262,6 +264,8 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
   if (!team) {
     throw new ApiError(404, ErrorCodeEnum.NOT_FOUND, "Team not found");
   }
+
+  assertCanManageTeam(req.user, team.id);
 
   const user = await db.getUserById(userId);
   if (!user) {
