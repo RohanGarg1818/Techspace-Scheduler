@@ -8,6 +8,7 @@ import {
   MeetingTypeEnum,
   MeetingColorEnum,
   MeetingStatusEnum,
+  MeetingAudienceEnum,
 } from "../utils/constants.js";
 import { assertOwnerOrRole, assertTeamScope } from "../utils/access.js";
 import { RULES } from "../config/permissions.js";
@@ -15,14 +16,18 @@ import {
   isEndTimeAfterStartTime,
   findMeetingClashes,
 } from "../utils/meetingUtils.js";
+import {
+  assertCanCreateAudience,
+  filterMeetingsByAudience,
+} from "../utils/audienceUtils.js";
 import db from "../db/index.js";
 
 /**
  * GET /api/v1/meetings
- * Query params: from (req), to (req), type, teamId, status
+ * Query params: from (req), to (req), type, teamId, status, audience
  */
 export const getMeetings = asyncHandler(async (req, res) => {
-  const { from, to, type, teamId, status } = req.query;
+  const { from, to, type, teamId, status, audience } = req.query;
 
   const fromDate = new Date(from);
   const toDate = new Date(to);
@@ -59,6 +64,11 @@ export const getMeetings = asyncHandler(async (req, res) => {
     meetings = meetings.filter((m) => m.team && m.team.id === teamId);
   }
 
+  // Audience filter
+  if (audience) {
+    meetings = meetings.filter((m) => m.audience === audience);
+  }
+
   // Status filter: cancelled meetings are hidden unless status=cancelled or status=all
   if (status === MeetingStatusEnum.CANCELLED) {
     meetings = meetings.filter((m) => m.status === MeetingStatusEnum.CANCELLED);
@@ -68,6 +78,9 @@ export const getMeetings = asyncHandler(async (req, res) => {
     // Default: show only scheduled meetings
     meetings = meetings.filter((m) => m.status === MeetingStatusEnum.SCHEDULED);
   }
+
+  // Filter by audience visibility
+  meetings = filterMeetingsByAudience(meetings, req.user);
 
   // Sort by date and startTime ascending
   meetings.sort(
@@ -138,11 +151,20 @@ export const checkMeetingClash = asyncHandler(async (req, res) => {
 });
 
 /**
- * POST /api/v1/meetings (OB or team_lead)
+ * POST /api/v1/meetings (OB, Faculty, Executive or team_lead)
  */
 export const createMeeting = asyncHandler(async (req, res) => {
-  const { topic, date, startTime, endTime, teamId, note, location, link } =
-    req.body;
+  const {
+    topic,
+    date,
+    startTime,
+    endTime,
+    teamId,
+    audience,
+    note,
+    location,
+    link,
+  } = req.body;
 
   if (!isEndTimeAfterStartTime(startTime, endTime)) {
     throw new ApiError(
@@ -152,7 +174,13 @@ export const createMeeting = asyncHandler(async (req, res) => {
     );
   }
 
-  assertTeamScope(req.user, "meetings", teamId);
+  // Validate audience permissions
+  assertCanCreateAudience(req.user, audience, teamId);
+
+  // For team_specific audience, validate team access
+  if (audience === MeetingAudienceEnum.TEAM_SPECIFIC) {
+    assertTeamScope(req.user, "meetings", teamId);
+  }
 
   // Resolve team, type, and color
   let meetingType;
@@ -226,6 +254,7 @@ export const createMeeting = asyncHandler(async (req, res) => {
     date,
     startTime,
     endTime,
+    audience,
     note: note ? note.trim() : null,
     location: location ? location.trim() : null,
     link: link ? link.trim() : null,
@@ -245,8 +274,17 @@ export const createMeeting = asyncHandler(async (req, res) => {
  */
 export const updateMeeting = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { topic, date, startTime, endTime, teamId, note, location, link } =
-    req.body;
+  const {
+    topic,
+    date,
+    startTime,
+    endTime,
+    teamId,
+    audience,
+    note,
+    location,
+    link,
+  } = req.body;
 
   const meeting = await db.getMeetingById(id);
   if (!meeting) {
@@ -272,6 +310,7 @@ export const updateMeeting = asyncHandler(async (req, res) => {
     startTime,
     endTime,
     teamId,
+    audience,
     note,
     location,
     link,
@@ -289,6 +328,9 @@ export const updateMeeting = asyncHandler(async (req, res) => {
   const finalStartTime =
     startTime !== undefined ? startTime : meeting.startTime;
   const finalEndTime = endTime !== undefined ? endTime : meeting.endTime;
+  const finalAudience = audience !== undefined ? audience : meeting.audience;
+  const finalTeamId =
+    teamId !== undefined ? teamId : meeting.team ? meeting.team.id : null;
 
   if (!isEndTimeAfterStartTime(finalStartTime, finalEndTime)) {
     throw new ApiError(
@@ -298,10 +340,21 @@ export const updateMeeting = asyncHandler(async (req, res) => {
     );
   }
 
+  // Validate audience if changed
+  if (audience !== undefined) {
+    assertCanCreateAudience(req.user, finalAudience, finalTeamId);
+  }
+
   let teamUpdates = {};
   if (teamId !== undefined) {
     if (teamId === null) {
-      assertTeamScope(req.user, "meetings", null);
+      if (finalAudience === MeetingAudienceEnum.TEAM_SPECIFIC) {
+        throw new ApiError(
+          400,
+          ErrorCodeEnum.VALIDATION_ERROR,
+          "Cannot set teamId to null for team_specific audience",
+        );
+      }
       teamUpdates = {
         team: null,
         type: MeetingTypeEnum.OB,
@@ -313,7 +366,9 @@ export const updateMeeting = asyncHandler(async (req, res) => {
         throw new ApiError(404, ErrorCodeEnum.NOT_FOUND, "Team not found");
       }
 
-      assertTeamScope(req.user, "meetings", team.id);
+      if (finalAudience === MeetingAudienceEnum.TEAM_SPECIFIC) {
+        assertTeamScope(req.user, "meetings", team.id);
+      }
 
       teamUpdates = {
         team: { id: team.id, name: team.name },
@@ -382,6 +437,7 @@ export const updateMeeting = asyncHandler(async (req, res) => {
     date: finalDate,
     startTime: finalStartTime,
     endTime: finalEndTime,
+    ...(audience !== undefined && { audience: finalAudience }),
     ...(note !== undefined && { note: note ? note.trim() : null }),
     ...(location !== undefined && {
       location: location ? location.trim() : null,

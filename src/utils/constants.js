@@ -33,6 +33,15 @@ export const MeetingTypeEnum = {
 
 export const AvailableMeetingTypes = Object.values(MeetingTypeEnum);
 
+export const MeetingAudienceEnum = {
+  OB_ONLY: "ob_only",
+  LEADS_ONLY: "leads_only", // executives, leads, OBs
+  MEMBERS: "members", // everyone
+  TEAM_SPECIFIC: "team_specific", // specific team members only
+};
+
+export const AvailableMeetingAudiences = Object.values(MeetingAudienceEnum);
+
 export const MeetingColorEnum = {
   OB: "#1E3A8A",
   CORE: "#0D9488",

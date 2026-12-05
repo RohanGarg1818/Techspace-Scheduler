@@ -1,6 +1,6 @@
 # Techspace Scheduler — API Reference
 
-A meeting calendar and coordination backend for a tech society.
+A meeting calendar and coordination backend for a tech society
 ---
 
 ## Contents
@@ -136,17 +136,127 @@ Every route except `POST /auth/login` requires a valid JWT token in the `Authori
 
 **Global permission matrix**
 
-| Action                       | ob     | faculty | executive | team_lead        | member |
-| ---------------------------- | ------ | ------- | --------- | ---------------- | ------ |
-| View everything              | ✅     | ✅      | ✅        | ✅               | ✅     |
-| Create / edit / delete users | ❌     | ✅      | ❌        | ❌               | ❌     |
-| Manage teams                 | ❌     | ✅      | ❌        | ❌               | ❌     |
-| Create meeting               | ✅     | ✅      | ❌        | ✅ own team only | ❌     |
-| Edit / cancel meeting        | ✅ own | ✅ all  | ❌        | ✅ own creations | ❌     |
-| Delete meeting permanently   | ✅     | ✅      | ❌        | ❌               | ❌     |
-| Create announcement          | ✅     | ✅      | ❌        | ✅ own team only | ❌     |
-| Edit / delete announcement   | ✅ own | ✅ all  | ❌        | ✅ own creations | ❌     |
-| Change own password          | ✅     | ✅      | ✅        | ✅               | ✅     |
+| Action                       | ob     | faculty | executive | team_lead        | member      |
+| ---------------------------- | ------ | ------- | --------- | ---------------- | ----------- |
+| View everything              | ✅     | ✅      | ✅        | ⚠️ Filtered      | ⚠️ Filtered |
+| Create / edit / delete users | ❌     | ✅      | ❌        | ❌               | ❌          |
+| Manage teams                 | ❌     | ✅      | ❌        | ❌               | ❌          |
+| Create meeting               | ✅     | ✅      | ✅        | ✅ own team only | ❌          |
+| Edit / cancel meeting        | ✅ own | ✅ all  | ✅ own    | ✅ own creations | ❌          |
+| Delete meeting permanently   | ✅     | ✅      | ❌        | ❌               | ❌          |
+| Create announcement          | ✅     | ✅      | ❌        | ✅ own team only | ❌          |
+| Edit / delete announcement   | ✅ own | ✅ all  | ❌        | ✅ own creations | ❌          |
+| Change own password          | ✅     | ✅      | ✅        | ✅               | ✅          |
+
+**Note**: Team Leads and Members see filtered meeting lists based on audience visibility (see [Meeting Audience System](#meeting-audience-system) below).
+
+---
+
+## Meeting Audience System
+
+### Audience Types
+
+| Audience        | Description                      | Who Can Create                                            | Who Can View                           |
+| --------------- | -------------------------------- | --------------------------------------------------------- | -------------------------------------- |
+| `ob_only`       | Private OB-only meetings         | OB, Faculty                                               | OB, Faculty, Executives                |
+| `leads_only`    | Leadership coordination meetings | OB, Faculty, Executives                                   | OB, Faculty, Executives, Team Leads    |
+| `members`       | General society-wide meetings    | OB, Faculty, Executives                                   | Everyone                               |
+| `team_specific` | Team-specific meetings           | OB, Faculty, Execs (any team); Team Leads (own team only) | Team members + OB, Faculty, Executives |
+
+### Creation Matrix
+
+| Your Role | `ob_only` | `leads_only` | `members` | `team_specific`  |
+| --------- | --------- | ------------ | --------- | ---------------- |
+| OB        | ✅        | ✅           | ✅        | ✅ Any team      |
+| Faculty   | ✅        | ✅           | ✅        | ✅ Any team      |
+| Executive | ❌        | ✅           | ✅        | ✅ Any team      |
+| Team Lead | ❌        | ❌           | ❌        | ✅ Own team only |
+| Member    | ❌        | ❌           | ❌        | ❌               |
+
+### Visibility Matrix
+
+| Your Role | What You See                                                    |
+| --------- | --------------------------------------------------------------- |
+| OB        | **All meetings** (no filtering)                                 |
+| Faculty   | **All meetings** (no filtering)                                 |
+| Executive | **All meetings** (no filtering)                                 |
+| Team Lead | `leads_only` + `members` + your team's `team_specific` meetings |
+| Member    | `members` + your team's `team_specific` meetings                |
+
+### Usage Examples
+
+**Example 1: OB creating a private strategy meeting**
+
+```json
+POST /api/v1/meetings
+{
+  "topic": "Q1 Strategy Discussion",
+  "date": "2024-01-20",
+  "startTime": "10:00",
+  "endTime": "12:00",
+  "audience": "ob_only",
+  "teamId": null
+}
+```
+
+✅ Only OBs, Faculty, and Executives will see this meeting.
+
+**Example 2: Executive creating a leadership coordination meeting**
+
+```json
+POST /api/v1/meetings
+{
+  "topic": "Inter-Team Coordination",
+  "date": "2024-01-22",
+  "startTime": "15:00",
+  "endTime": "16:30",
+  "audience": "leads_only",
+  "teamId": null
+}
+```
+
+✅ All leadership roles (OBs, Faculty, Executives, Team Leads) will see this.
+
+**Example 3: Team Lead creating a team meeting**
+
+```json
+POST /api/v1/meetings
+{
+  "topic": "Sprint Planning",
+  "date": "2024-01-25",
+  "startTime": "14:00",
+  "endTime": "15:00",
+  "audience": "team_specific",
+  "teamId": "uuid-of-tech-team"
+}
+```
+
+✅ Only Tech Team members (+ OBs, Faculty, Executives) will see this.
+
+**Example 4: OB creating a society-wide meeting**
+
+```json
+POST /api/v1/meetings
+{
+  "topic": "Annual General Meeting",
+  "date": "2024-02-01",
+  "startTime": "18:00",
+  "endTime": "20:00",
+  "audience": "members",
+  "teamId": null
+}
+```
+
+✅ Everyone in the society will see this meeting.
+
+### Important Notes
+
+- **Required field**: The `audience` field is **required** when creating meetings (starting from v1.1)
+- **Team ID validation**:
+  - `team_specific` requires a valid `teamId`
+  - Other audience types require `teamId` to be `null`
+- **Automatic filtering**: All meeting list endpoints automatically filter results based on the user's viewing permissions
+- **Existing meetings**: All pre-v1.1 meetings default to `audience: "members"` (visible to everyone)
 
 ---
 
@@ -272,6 +382,7 @@ The detail view (`GET /teams/:id`) adds a `members` array:
   "date": "2026-11-20",
   "startTime": "15:00",
   "endTime": "16:00",
+  "audience": "team_specific",
   "note": "Bring laptops",
   "location": "Room 204",
   "link": null,
@@ -280,12 +391,13 @@ The detail view (`GET /teams/:id`) adds a `members` array:
 }
 ```
 
-| Field    | Notes                                                                |
-| -------- | -------------------------------------------------------------------- |
-| `type`   | Set by server: `"ob"` / `"core"` / `"subclub"`                       |
-| `color`  | Set by server: ob = `#1E3A8A`, core = `#0D9488`, subclub = `#7C3AED` |
-| `team`   | `null` for OB meetings                                               |
-| `status` | `"scheduled"` or `"cancelled"`                                       |
+| Field      | Notes                                                                                |
+| ---------- | ------------------------------------------------------------------------------------ |
+| `type`     | Set by server: `"ob"` / `"core"` / `"subclub"`                                       |
+| `color`    | Set by server: ob = `#1E3A8A`, core = `#0D9488`, subclub = `#7C3AED`                 |
+| `team`     | `null` for OB meetings                                                               |
+| `audience` | `"ob_only"` / `"leads_only"` / `"members"` / `"team_specific"` — controls visibility |
+| `status`   | `"scheduled"` or `"cancelled"`                                                       |
 
 ### Announcement
 
@@ -775,16 +887,19 @@ Soft-deleted users are excluded from all counts and lists.
 
 **Query parameters**
 
-| Param    | Type   | Required | Notes                                              |
-| -------- | ------ | -------- | -------------------------------------------------- |
-| `from`   | string | ✅       | Start of date range, `YYYY-MM-DD`                  |
-| `to`     | string | ✅       | End of date range, `YYYY-MM-DD`                    |
-| `type`   | string | ❌       | `"ob"`, `"core"`, or `"subclub"`                   |
-| `teamId` | string | ❌       | Filter to one team's meetings                      |
-| `status` | string | ❌       | `"scheduled"` (default), `"cancelled"`, or `"all"` |
+| Param      | Type   | Required | Notes                                                          |
+| ---------- | ------ | -------- | -------------------------------------------------------------- |
+| `from`     | string | ✅       | Start of date range, `YYYY-MM-DD`                              |
+| `to`       | string | ✅       | End of date range, `YYYY-MM-DD`                                |
+| `type`     | string | ❌       | `"ob"`, `"core"`, or `"subclub"`                               |
+| `teamId`   | string | ❌       | Filter to one team's meetings                                  |
+| `audience` | string | ❌       | `"ob_only"`, `"leads_only"`, `"members"`, or `"team_specific"` |
+| `status`   | string | ❌       | `"scheduled"` (default), `"cancelled"`, or `"all"`             |
 
 The range between `from` and `to` cannot exceed **62 days**.  
 By default (no `status` param), only `"scheduled"` meetings are returned. Cancelled meetings are hidden unless `status=cancelled` or `status=all`.
+
+**⚠️ Automatic Filtering**: Results are automatically filtered based on your role and audience visibility. See [Meeting Audience System](#meeting-audience-system).
 
 Results are sorted by `date` then `startTime` ascending.
 
@@ -861,7 +976,7 @@ Live clash check without saving anything. Use this to show a warning while the u
 
 ### `POST /api/v1/meetings`
 
-**Auth** — `ob` or `team_lead`.
+**Auth** — `ob`, `faculty`, `executive`, or `team_lead`.
 
 **Query parameters**
 
@@ -869,6 +984,54 @@ Live clash check without saving anything. Use this to show a warning while the u
 | ------------------ | -------- | ------------------------------------------ |
 | `acknowledgeClash` | `"true"` | Force-save despite clash (alias: `force`)  |
 | `force`            | `"true"` | Same as `acknowledgeClash` (both accepted) |
+
+**Body**
+
+| Field       | Type          | Required    | Notes                                                                                                            |
+| ----------- | ------------- | ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| `topic`     | string        | ✅          | 1–200 characters                                                                                                 |
+| `date`      | string        | ✅          | `YYYY-MM-DD`                                                                                                     |
+| `startTime` | string        | ✅          | `HH:mm` 24-hour                                                                                                  |
+| `endTime`   | string        | ✅          | `HH:mm`, must be after `startTime`                                                                               |
+| `audience`  | string        | ✅          | `"ob_only"`, `"leads_only"`, `"members"`, or `"team_specific"` — See [Audience System](#meeting-audience-system) |
+| `teamId`    | string / null | Conditional | Required for `team_specific` audience. Must be `null` for other audiences                                        |
+| `note`      | string        | ❌          | Short optional note                                                                                              |
+| `location`  | string        | ❌          | Room name or location                                                                                            |
+| `link`      | string        | ❌          | Valid URL (meet/zoom link)                                                                                       |
+
+**Server-set fields** (never send these): `type`, `color`, `createdBy`, `status`.
+
+**Rules:**
+
+- **Audience permissions**: Your role determines which `audience` values you can use (see [Creation Matrix](#meeting-audience-system))
+- A `team_lead` can only create `team_specific` meetings for teams they lead or co-lead
+- An `executive` can create `leads_only` and `team_specific` meetings
+- OBs and faculty can create all audience types
+- `team_specific` requires a valid `teamId`; other audiences require `teamId` to be `null`
+- If `endTime` is not strictly after `startTime`, returns `400`
+- **Clash check**: Returns `409` if the time overlaps any scheduled meeting (regular or tentative) on that date
+- **Tentative overlap**: Also checks against tentative meetings - returns `409` if date/time falls within tentative range
+- Use `?force=true` or `?acknowledgeClash=true` to override and save anyway
+
+**Overlap rule:** `newStart < existingEnd AND newEnd > existingStart AND existing.status == "scheduled"`
+
+**201 Created** — `data` is the new `Meeting`.
+
+**Errors**
+
+| Status | Code               | Reason                                                                                         |
+| ------ | ------------------ | ---------------------------------------------------------------------------------------------- |
+| 400    | `VALIDATION_ERROR` | Missing field, bad format, `endTime` not after `startTime`, invalid `audience`, or invalid URL |
+| 403    | `FORBIDDEN`        | Your role cannot create meetings with this `audience`, or trying to use a team you don't lead  |
+| 404    | `NOT_FOUND`        | `teamId` doesn't exist                                                                         |
+| 409    | `MEETING_CLASH`    | Time overlaps another scheduled meeting (data contains `clashes` array)                        |
+
+**403 messages:**
+
+- Wrong audience for role: `"Your role (member) cannot create meetings with audience 'leads_only'"`
+- Team lead without permission: `"You can only assign meetings to teams you lead or co-lead"`
+- Audience/teamId mismatch: `"teamId is required for team_specific audience"` or `"teamId must be null for 'leads_only' audience type"`
+  | `force` | `"true"` | Same as `acknowledgeClash` (both accepted) |
 
 **Body**
 

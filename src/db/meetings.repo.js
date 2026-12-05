@@ -17,6 +17,7 @@ const mapMeeting = (r) => ({
   date: r.date,
   startTime: r.start_time,
   endTime: r.end_time,
+  audience: r.audience,
   note: r.note,
   location: r.location,
   link: r.link,
@@ -38,8 +39,8 @@ export const createMeeting = async (meeting) => {
   await query(
     `INSERT INTO meetings (
        id, type, color, team_id, topic, date, start_time, end_time,
-       note, location, link, created_by, status
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+       audience, note, location, link, created_by, status
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
     [
       meeting.id,
       meeting.type,
@@ -49,6 +50,7 @@ export const createMeeting = async (meeting) => {
       meeting.date,
       meeting.startTime,
       meeting.endTime,
+      meeting.audience || "members",
       meeting.note ?? null,
       meeting.location ?? null,
       meeting.link ?? null,
@@ -77,6 +79,7 @@ export const updateMeeting = async (id, updates) => {
       date: "date",
       startTime: "start_time",
       endTime: "end_time",
+      audience: "audience",
       note: "note",
       location: "location",
       link: "link",

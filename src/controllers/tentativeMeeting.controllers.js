@@ -8,6 +8,7 @@ import {
   MeetingTypeEnum,
   MeetingColorEnum,
   MeetingStatusEnum,
+  MeetingAudienceEnum,
 } from "../utils/constants.js";
 import { assertOwnerOrRole, assertTeamScope } from "../utils/access.js";
 import { RULES } from "../config/permissions.js";
@@ -17,14 +18,18 @@ import {
   isEndTimeAfterStartTime,
   findTentativeMeetingOverlaps,
 } from "../utils/tentativeMeetingUtils.js";
+import {
+  assertCanCreateAudience,
+  filterMeetingsByAudience,
+} from "../utils/audienceUtils.js";
 import db from "../db/index.js";
 
 /**
  * GET /api/v1/tentative-meetings
- * Query params: from, to, teamId, status
+ * Query params: from, to, teamId, status, audience
  */
 export const getTentativeMeetings = asyncHandler(async (req, res) => {
-  const { from, to, teamId, status } = req.query;
+  const { from, to, teamId, status, audience } = req.query;
 
   let tentativeMeetings = await db.getAllTentativeMeetings();
   if (from && to) {
@@ -41,6 +46,10 @@ export const getTentativeMeetings = asyncHandler(async (req, res) => {
     );
   }
 
+  if (audience) {
+    tentativeMeetings = tentativeMeetings.filter((tm) => tm.audience === audience);
+  }
+
   if (status === MeetingStatusEnum.CANCELLED) {
     tentativeMeetings = tentativeMeetings.filter(
       (tm) => tm.status === MeetingStatusEnum.CANCELLED,
@@ -52,6 +61,9 @@ export const getTentativeMeetings = asyncHandler(async (req, res) => {
       (tm) => tm.status === MeetingStatusEnum.SCHEDULED,
     );
   }
+
+  // Filter by audience visibility
+  tentativeMeetings = filterMeetingsByAudience(tentativeMeetings, req.user);
 
   tentativeMeetings.sort((a, b) => a.startDate.localeCompare(b.startDate));
 
@@ -93,7 +105,7 @@ export const getTentativeMeetingById = asyncHandler(async (req, res) => {
 });
 
 /**
- * POST /api/v1/tentative-meetings (OB or team_lead)
+ * POST /api/v1/tentative-meetings (OB, Faculty, Executive or team_lead)
  */
 export const createTentativeMeeting = asyncHandler(async (req, res) => {
   const {
@@ -103,6 +115,7 @@ export const createTentativeMeeting = asyncHandler(async (req, res) => {
     startTime,
     endTime,
     teamId,
+    audience,
     note,
     location,
     link,
@@ -132,8 +145,13 @@ export const createTentativeMeeting = asyncHandler(async (req, res) => {
     );
   }
 
-  // Team rules come from TEAM_SCOPE in config/permissions.js
-  assertTeamScope(req.user, "tentativeMeetings", teamId);
+  // Validate audience permissions
+  assertCanCreateAudience(req.user, audience, teamId);
+
+  // For team_specific audience, validate team access
+  if (audience === MeetingAudienceEnum.TEAM_SPECIFIC) {
+    assertTeamScope(req.user, "tentativeMeetings", teamId);
+  }
 
   let meetingType;
   let meetingColor;
@@ -193,6 +211,7 @@ export const createTentativeMeeting = asyncHandler(async (req, res) => {
     endDate,
     startTime: startTime || null,
     endTime: endTime || null,
+    audience,
     note: note ? note.trim() : null,
     location: location ? location.trim() : null,
     link: link ? link.trim() : null,
@@ -230,6 +249,7 @@ export const updateTentativeMeeting = asyncHandler(async (req, res) => {
     startTime,
     endTime,
     teamId,
+    audience,
     note,
     location,
     link,
@@ -268,6 +288,7 @@ export const updateTentativeMeeting = asyncHandler(async (req, res) => {
     startTime,
     endTime,
     teamId,
+    audience,
     note,
     location,
     link,
@@ -289,6 +310,14 @@ export const updateTentativeMeeting = asyncHandler(async (req, res) => {
     startTime !== undefined ? startTime : tentativeMeeting.startTime;
   const finalEndTime =
     endTime !== undefined ? endTime : tentativeMeeting.endTime;
+  const finalAudience =
+    audience !== undefined ? audience : tentativeMeeting.audience;
+  const finalTeamId =
+    teamId !== undefined
+      ? teamId
+      : tentativeMeeting.team
+        ? tentativeMeeting.team.id
+        : null;
 
   if (!isEndDateAfterStartDate(finalStartDate, finalEndDate)) {
     throw new ApiError(
@@ -317,10 +346,21 @@ export const updateTentativeMeeting = asyncHandler(async (req, res) => {
     );
   }
 
+  // Validate audience if changed
+  if (audience !== undefined) {
+    assertCanCreateAudience(req.user, finalAudience, finalTeamId);
+  }
+
   let teamUpdates = {};
   if (teamId !== undefined) {
     if (teamId === null) {
-      assertTeamScope(req.user, "tentativeMeetings", null);
+      if (finalAudience === MeetingAudienceEnum.TEAM_SPECIFIC) {
+        throw new ApiError(
+          400,
+          ErrorCodeEnum.VALIDATION_ERROR,
+          "Cannot set teamId to null for team_specific audience",
+        );
+      }
       teamUpdates = {
         team: null,
         type: MeetingTypeEnum.OB,
@@ -332,7 +372,9 @@ export const updateTentativeMeeting = asyncHandler(async (req, res) => {
         throw new ApiError(404, ErrorCodeEnum.NOT_FOUND, "Team not found");
       }
 
-      assertTeamScope(req.user, "tentativeMeetings", team.id);
+      if (finalAudience === MeetingAudienceEnum.TEAM_SPECIFIC) {
+        assertTeamScope(req.user, "tentativeMeetings", team.id);
+      }
 
       teamUpdates = {
         team: { id: team.id, name: team.name },
@@ -378,6 +420,7 @@ export const updateTentativeMeeting = asyncHandler(async (req, res) => {
     endDate: finalEndDate,
     startTime: finalStartTime || null,
     endTime: finalEndTime || null,
+    ...(audience !== undefined && { audience: finalAudience }),
     ...(note !== undefined && { note: note ? note.trim() : null }),
     ...(location !== undefined && {
       location: location ? location.trim() : null,
