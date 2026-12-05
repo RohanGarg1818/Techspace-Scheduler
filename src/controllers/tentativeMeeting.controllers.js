@@ -47,7 +47,9 @@ export const getTentativeMeetings = asyncHandler(async (req, res) => {
   }
 
   if (audience) {
-    tentativeMeetings = tentativeMeetings.filter((tm) => tm.audience === audience);
+    tentativeMeetings = tentativeMeetings.filter(
+      (tm) => tm.audience === audience,
+    );
   }
 
   if (status === MeetingStatusEnum.CANCELLED) {

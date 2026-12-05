@@ -33,13 +33,19 @@ export const PERMISSIONS = {
   "teams.create": { roles: [FACULTY] },
   "teams.update": { roles: [FACULTY] },
   "teams.delete": { roles: [FACULTY] },
-  "teams.manageMembers": { roles: [FACULTY] },
+  "teams.manageMembers": {
+    roles: [FACULTY, TEAM_LEAD],
+    ownerOr: [FACULTY],
+    denyMessage: "You can only manage members of teams you lead",
+  },
 
   // meetings - OB, Faculty, Executives, Team Leads can create
   "meetings.list": { roles: ALL },
   "meetings.view": { roles: ALL },
   "meetings.checkClash": { roles: ALL },
-  "meetings.create": { roles: [OB, FACULTY, UserRolesEnum.EXECUTIVE, TEAM_LEAD] },
+  "meetings.create": {
+    roles: [OB, FACULTY, UserRolesEnum.EXECUTIVE, TEAM_LEAD],
+  },
   "meetings.update": {
     roles: [OB, FACULTY, UserRolesEnum.EXECUTIVE, TEAM_LEAD],
     ownerOr: [FACULTY],
@@ -50,12 +56,14 @@ export const PERMISSIONS = {
     ownerOr: [FACULTY],
     denyMessage: "Only the creator or faculty can cancel this meeting",
   },
-  "meetings.delete": { roles: [OB, FACULTY,EXECUTIVE] },
+  "meetings.delete": { roles: [OB, FACULTY, EXECUTIVE] },
 
   // tentative meetings - OB, Faculty, Executives, Team Leads can create
   "tentativeMeetings.list": { roles: ALL },
   "tentativeMeetings.view": { roles: ALL },
-  "tentativeMeetings.create": { roles: [OB, FACULTY, UserRolesEnum.EXECUTIVE, TEAM_LEAD] },
+  "tentativeMeetings.create": {
+    roles: [OB, FACULTY, UserRolesEnum.EXECUTIVE, TEAM_LEAD],
+  },
   "tentativeMeetings.update": {
     roles: [OB, FACULTY, UserRolesEnum.EXECUTIVE, TEAM_LEAD],
     ownerOr: [FACULTY],
@@ -67,20 +75,20 @@ export const PERMISSIONS = {
     denyMessage:
       "Only the creator or faculty can cancel this tentative meeting",
   },
-  "tentativeMeetings.delete": { roles: [OB, FACULTY,EXECUTIVE] },
+  "tentativeMeetings.delete": { roles: [OB, FACULTY, EXECUTIVE] },
 
   // announcements
   "announcements.list": { roles: ALL },
   "announcements.view": { roles: ALL },
-  "announcements.create": { roles: [OB, FACULTY, TEAM_LEAD,EXECUTIVE] },
+  "announcements.create": { roles: [OB, FACULTY, TEAM_LEAD, EXECUTIVE] },
   "announcements.update": {
     roles: [OB, FACULTY, TEAM_LEAD],
-    ownerOr: [FACULTY,EXECUTIVE],
+    ownerOr: [FACULTY, EXECUTIVE],
     denyMessage: "Only the creator or faculty can edit this announcement",
   },
   "announcements.delete": {
     roles: [OB, FACULTY, TEAM_LEAD],
-    ownerOr: [FACULTY,EXECUTIVE],
+    ownerOr: [FACULTY, EXECUTIVE],
     denyMessage: "Only the creator or faculty can delete this announcement",
   },
 

@@ -95,9 +95,11 @@ export const canViewMeeting = (user, audience, teamId) => {
 
     case LEADS_ONLY:
       // Executives, leads, OBs can see
-      return [UserRolesEnum.OB, UserRolesEnum.EXECUTIVE, UserRolesEnum.TEAM_LEAD].includes(
-        user.role,
-      );
+      return [
+        UserRolesEnum.OB,
+        UserRolesEnum.EXECUTIVE,
+        UserRolesEnum.TEAM_LEAD,
+      ].includes(user.role);
 
     case MEMBERS:
       // Everyone can see
@@ -109,8 +111,7 @@ export const canViewMeeting = (user, audience, teamId) => {
         return false;
       }
       return (
-        Array.isArray(user.teams) &&
-        user.teams.some((t) => t.teamId === teamId)
+        Array.isArray(user.teams) && user.teams.some((t) => t.teamId === teamId)
       );
 
     default:
