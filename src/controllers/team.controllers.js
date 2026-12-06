@@ -231,6 +231,17 @@ export const addOrUpdateTeamMember = asyncHandler(async (req, res) => {
     );
   }
 
+  if (
+    req.user.role === UserRolesEnum.TEAM_LEAD &&
+    (user.role === UserRolesEnum.FACULTY || user.role === UserRolesEnum.OB)
+  ) {
+    throw new ApiError(
+      403,
+      ErrorCodeEnum.FORBIDDEN,
+      "Team Leads cannot add or modify Faculty or OB members",
+    );
+  }
+
   if (req.user.role === UserRolesEnum.TEAM_LEAD && isLeadPosition(position)) {
     throw new ApiError(
       403,
@@ -306,6 +317,18 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
       "Team Leads cannot remove themselves from the team",
     );
   }
+
+  if (
+    req.user.role === UserRolesEnum.TEAM_LEAD &&
+    (user.role === UserRolesEnum.FACULTY || user.role === UserRolesEnum.OB)
+  ) {
+    throw new ApiError(
+      403,
+      ErrorCodeEnum.FORBIDDEN,
+      "Team Leads cannot remove Faculty or OB members",
+    );
+  }
+
   const targetUserPosition = user.teams.find((t) => t.teamId === id)?.position;
   if (
     req.user.role === UserRolesEnum.TEAM_LEAD &&
