@@ -782,7 +782,8 @@ Add a user to a team, or update their position if already a member.
 
 - Cannot modify their own position
 - Cannot assign or modify `lead` or `colead` positions (only Faculty can)
-- Can only assign/update `member` positions
+- Cannot add or modify Faculty or OB members (only Faculty/OB can)
+- Can only manage members with role `member`, `team_lead`, or `executive`
 
 **Path params**
 
@@ -821,6 +822,7 @@ Remove a user from a team.
 
 - Cannot remove themselves
 - Cannot remove users with `lead` or `colead` positions (only Faculty can)
+- Cannot remove Faculty or OB members (only Faculty/OB can)
 
 **Path params**
 
